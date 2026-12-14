@@ -17,6 +17,11 @@
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
+// Right-padding a packed short word to 10 letters is one multiply by a
+// precomputed power of 32, instead of a loop per word.
+const POW32 = [1, 32, 1024, 32768, 1048576, 33554432, 1073741824,
+  34359738368, 1099511627776, 35184372088832, 1125899906842624];
+
 const inDir = process.env.MAKEFUN_INPUT_DIR || '/input';
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 const name = readdirSync(inDir).find((f) => f.endsWith('.in'));
@@ -132,9 +137,7 @@ if (n > 2500000) {
         pack = pack * 32 + (c - 96);
         h = Math.imul(h ^ c, 16777619);
       }
-      let key = pack;
-      for (let k = len; k < 10; k++) key *= 32;
-      bumpShort(key + 1, h >>> 0);
+      bumpShort(pack * POW32[10 - len] + 1, h >>> 0);
     } else {
       let h = 2166136261 ^ len;
       const mid = start + (len >> 1);
@@ -162,9 +165,7 @@ if (n > 2500000) {
     }
     if (used * 2 > cap) grow();
     if (len <= 10) {
-      let key = pack;
-      for (let k = len; k < 10; k++) key *= 32;
-      bumpShort(key + 1, h >>> 0);
+      bumpShort(pack * POW32[10 - len] + 1, h >>> 0);
     } else {
       bumpLong(start, len, h >>> 0, false);
     }
